@@ -1,0 +1,18 @@
+[package]
+name = "mtg-tracker"
+version = "0.1.0"
+description = "MTG Tracker desktop host"
+authors = ["Copilot"]
+edition = "2021"
+rust-version = "1.78"
+
+[build-dependencies]
+tauri-build = { version = "2.0.0", features = [] }
+
+[dependencies]
+tauri = { version = "2.0.0", features = [] }
+tauri-plugin-shell = "2.0.0"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
