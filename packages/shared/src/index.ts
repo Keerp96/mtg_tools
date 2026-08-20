@@ -341,23 +341,35 @@ export const setCommanderDamage = (
   playerId: string,
   opponentId: string,
   value: number
-): GameState => ({
-  ...state,
-  updatedAt: Date.now(),
-  players: state.players.map((player) => {
-    if (player.id !== playerId) {
-      return player;
-    }
+): GameState => {
+  const player = getPlayerById(state, playerId);
+  if (!player) {
+    return state;
+  }
 
-    return {
-      ...player,
-      commanderDamage: {
-        ...player.commanderDamage,
-        [opponentId]: Math.max(0, value)
+  const previousValue = player.commanderDamage[opponentId] ?? 0;
+  const nextValue = Math.max(0, value);
+  const damageDelta = nextValue - previousValue;
+
+  return {
+    ...state,
+    updatedAt: Date.now(),
+    players: state.players.map((entry) => {
+      if (entry.id !== playerId) {
+        return entry;
       }
-    };
-  })
-});
+
+      return {
+        ...entry,
+        life: Math.max(0, entry.life - damageDelta),
+        commanderDamage: {
+          ...entry.commanderDamage,
+          [opponentId]: nextValue
+        }
+      };
+    })
+  };
+};
 
 export const addCommanderDamage = (
   state: GameState,

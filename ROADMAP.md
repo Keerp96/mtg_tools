@@ -1,121 +1,93 @@
 # MTG Tracker Roadmap
 
-This roadmap tracks the implemented baseline and the next planned milestones for the Mythic Tools–style MTG life tracker.
+This roadmap captures the next redesign pass for the player tile system and the visual treatment that matches the reference style.
 
-## Status legend
+## Goal
 
-- [x] Implemented
-- [ ] Planned
-- [~] In progress
+Rework the player tiles so that they feel like a single life-tracking surface across all modes:
 
-## Phase 1 — Foundation and proof of concept
+- dynamic tile expansion to fill the available layout
+- life adjustment by tapping the upper and lower halves of the tile
+- poison and other counters hidden behind a flip-over counter view
+- commander damage hidden behind a flip-over allocation view
+- drag-to-reorder players without seat buttons
+- projector/TV mode that shows only the current life value
 
-- [x] Scaffold monorepo structure for desktop app, mobile PWA, shared packages, UI package, server, and data directory
-- [x] Create shared TypeScript types and state helpers for players, counters, life totals, and game state
-- [x] Set up a local WebSocket server that serves a default game state
-- [x] Build a desktop host screen with large life tracker cards and counter controls
-- [x] Build a mobile PWA interface for joining and updating player state
-- [x] Verify end-to-end host → mobile join → life total sync flow
+## Implementation sequence
 
-## Phase 2 — Game flow and usability
+### 1. Build the shared player tile contract
 
-### Phase 2A — Roster and player management
+- [x] Define a single tile component contract used by host mode, mobile mode, and TV/projector mode.
+- [x] Split the tile into front/back states so the same card can show life or a detail panel without duplicating logic.
+- [x] Keep the player data model and interactions in the shared layer so desktop and mobile stay in sync.
+- [x] Add support for tile state such as `front`, `poison`, and `commander` so flip actions are predictable and reusable.
 
-- [x] Add dynamic roster management: add and remove players from the active match
-- [x] Add host-side roster controls for player creation and deletion
-- [x] Allow players to rename themselves from the mobile client
-- [x] Allow the host to rename players from the desktop client
-- [x] Add seat assignment or stable player ordering so the board layout remains consistent
-- [x] Allow default life values to be configured per player or per match
-- [x] Add a clean player selector for mobile users so they can switch between active seats
+### 2. Make the tile grid responsive and fill the available space
 
-### Phase 2B — Match metadata and board controls
+- [ ] Replace rigid fixed-size card sizing with a flexible grid/flex layout that stretches tiles to fill available rows and columns.
+- [ ] Ensure each tile grows to the available height and width based on player count and screen size.
+- [ ] Keep the host layout readable for 2-player, 4-player, and larger tables without awkward gaps or empty space.
+- [ ] Tune spacing so the life number remains visually dominant while the metadata remains secondary.
 
-- [x] Add a match name field and persist it with the game state
-- [x] Add a global reset action that restores players to default life totals and zero counters
-- [x] Add a per-player reset button for life, poison, and counters
-- [x] Add basic turn tracking with a visible turn counter and active player indicator
-- [x] Add round or phase metadata if needed for commander or multiplayer tables
-- [x] Add confirmation dialogs for destructive reset actions to avoid accidental wipeouts
+### 3. Rework life controls to use the tile body itself
 
-### Phase 2C — Commander damage and multi-opponent tracking
+- [ ] Remove the old standalone + / - buttons for life totals from the tile UI.
+- [ ] Make the top half of the tile act as the increment region and the bottom half act as the decrement region.
+- [ ] Support tap/press interactions so the user can change life without a secondary button cluster.
+- [ ] Ensure the action is still large enough for touch input and easy to use from a distance on the host display.
 
-- [x] Add commander damage state to the shared game model
-- [x] Support per-opponent damage totals for each player
-- [x] Add quick increment/decrement controls for +1/-1 commander damage on the host display
-- [x] Add a compact mobile commander-damage panel for the selected player
-- [x] Add a clean summary view that shows total damage from each opponent per player
-- [x] Ensure commander damage survives roster edits and match resets as expected
+### 4. Add the poison/counter flip-over view
 
-### Phase 2D — Session persistence and match save/load
+- [ ] Turn the poison counter in the top-right corner into the flip trigger for the counter detail view.
+- [ ] Add a back face that shows poison, energy, experience, storm, and custom counter values in a compact, readable layout.
+- [ ] Make each counter increment/decrement via simple controls on the back face.
+- [ ] Keep the life face clean and free from clutter while preserving quick access to counters.
 
-- [x] Add a local session snapshot format for match state
-- [x] Add save-current-match actions on desktop and mobile
-- [x] Add load-last-session support for quick resume
-- [x] Persist snapshots in local desktop storage (browser localStorage for the current local-first implementation)
-- [x] Add mobile persistence via browser storage or IndexedDB
-- [x] Add autosave for active matches to reduce data loss from refreshes or disconnects
+### 5. Add the commander damage flip-over view
 
-### Phase 2E — UX and resilience
+- [ ] Move commander damage into a footer summary on the front of the tile rather than a separate card section.
+- [ ] Make the commander damage footer clickable so it flips the tile to the allocation view.
+- [ ] Add opponent-specific +/- controls on the commander damage panel.
+- [ ] Show the total commander damage for each opponent in a compact set of rows or chips.
 
-- [x] Improve mobile touch targets and spacing for counters and numeric controls
-- [x] Improve host layout clarity by separating player cards, match controls, and status panels
-- [x] Add explicit connection status banners for connected, reconnecting, and disconnected states
-- [x] Add reconnect retry logic with graceful recovery when the WebSocket drops temporarily
-- [x] Ensure stale or partially received updates do not leave the UI in a confusing state
-- [x] Improve accessibility with stronger contrast, readable sizing, and clear labels for controls
+### 6. Make taken commander damage reduce life total
 
-### Phase 2F — Recommended implementation order
+- [ ] Add a shared rule for commander damage taken: when a player gains damage from an opponent, the damage should also reduce that player’s life total in the same update path.
+- [ ] Ensure the UI reflects the life value consistently after each commander damage change, without requiring a separate manual adjustment.
+- [ ] Preserve the commander damage ledger while the life total incorporates that damage as a real game effect.
+- [ ] Confirm the behavior works for both the host board and any mobile control flows that update the same player state.
 
-- [x] 2.1: Add roster management + rename support
-- [x] 2.2: Add reset controls and turn metadata
-- [x] 2.3: Add commander damage tracking
-- [x] 2.4: Add save/load session persistence
-- [x] 2.5: Add reconnect UX and final polish
+### 7. Remove seat allocation controls and enable drag reordering
 
-### Phase 2G — Acceptance criteria for completion
+- [ ] Remove all seat assignment or player placement buttons from the tiles.
+- [ ] Add a drag handle at the top of each tile to reorder players on the board.
+- [ ] Preserve seat ordering and update the game state whenever a tile is moved.
+- [ ] Ensure drag reordering works cleanly in both desktop and mobile-friendly layouts without breaking the synced game state.
 
-- [x] Host and mobile clients can create, rename, and remove players during an active match
-- [x] Match metadata, turn count, and reset actions work reliably from the host
-- [x] Life totals, poison, counters, and commander damage stay synchronized across devices
-- [x] Saved matches can be restored without losing board state
-- [x] A dropped connection is visibly handled and user recovery is straightforward
+### 8. Tune the TV/projector display to the reference treatment
 
-## Phase 3 — Card search and rules lookup
+- [ ] Remove the default life number from TV mode and show only the current life total.
+- [ ] Keep the TV layout visually minimal and high-contrast, with the life number dominating the center of the tile.
+- [ ] Preserve turn, round, and status information without adding noise to the main value presentation.
+- [ ] Keep the counter and commander flip actions available without sacrificing the oversized life display.
 
-- [x] Integrate Scryfall search with a local cache and offline fallback
-- [x] Show card image, oracle text, and rulings in the desktop and mobile UIs
-- [x] Add fuzzy card search with type-ahead behavior
-- [x] Add local Comprehensive Rules lookup and relevant rule references for cards or keywords
-- [x] Support saved card lists or recent lookup history
+### 9. Validate cross-mode behavior and state sync
 
-## Phase 4 — Host connectivity and discovery
+- [ ] Test the host board, mobile controls, and TV mode using the same shared tile logic.
+- [ ] Confirm poison counters, commander damage, and life totals all update consistently when actions originate from any device.
+- [ ] Confirm reordering and flipping actions do not accidentally reset or desync player state.
+- [ ] Verify that the layout still reads well at different player counts and screen sizes.
 
-- [x] Add QR code generation for local-network join URLs
-- [x] Add mDNS / local network discovery support for mobile clients
-- [x] Support secure local host detection and automatic reconnect logic
-- [x] Add browser/PWA install guidance for mobile devices
+### 10. Final polish and acceptance criteria
 
-## Phase 5 — Tauri and packaging
-
-- [x] Move the desktop experience into a Tauri 2 shell package
-- [x] Add native desktop runtime startup and packaging configuration
-- [x] Create high-contrast full-screen host mode suitable for TVs and projectors
-- [x] Bundle distribution builds for desktop platforms
-
-## Phase 6 — Persistence and game management
-
-- [x] Add save/load session snapshots
-- [x] Persist game state to local browser storage across desktop and mobile clients
-- [x] Add IndexedDB persistence for mobile clients
-- [x] Support match history or undo stack for key game actions
-
-## Current milestone
-
-The current implementation is the working baseline proof of concept. The next focus area is game management and real-world usability improvements before moving into richer card and rules features.
+- [ ] Player tiles feel visually consistent with the reference style across all modes.
+- [ ] Life changing is done through the tile body, not through extra action buttons.
+- [ ] Poison and commander damage remain discoverable via the tile’s top-right and bottom interactions.
+- [ ] Reordering is smooth and does not require seat widget controls.
+- [ ] TV mode stays large, readable, and free of distracting default-life clutter.
 
 ## Notes
 
-- The project intentionally starts with a simple local WebSocket sync model to keep the proof of concept robust and testable.
-- Scope should stay aligned with the starter prompt: local-network-only, no cloud backend, and modular app architecture.
-- New features should be added only after the core host/mobile sync flow remains reliable.
+- The player tile redesign should be implemented as a shared interface update rather than separate host/mobile hacks.
+- The visual goal is a single high-contrast, tactile life tracker that feels like a board control surface, not a dashboard of buttons.
+- The commander damage rule should be treated as a game-state modifier, not just a UI summary, so the life total and tracked damage stay consistent with the rules flow.

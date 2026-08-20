@@ -88,6 +88,8 @@ const App = () => {
   const [cardStatus, setCardStatus] = useState('');
   const [history, setHistory] = useState<MatchSnapshot[]>([]);
   const [status, setStatus] = useState('Not connected');
+  const [tileViews, setTileViews] = useState<Record<string, 'front' | 'poison' | 'commander'>>({});
+  const [draggingPlayerId, setDraggingPlayerId] = useState<string | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const retryTimerRef = useRef<number | null>(null);
 
@@ -205,6 +207,35 @@ const App = () => {
     }
   };
 
+  const reorderPlayers = (draggedPlayerId: string, targetPlayerId: string) => {
+    if (!gameState) {
+      return;
+    }
+
+    const players = [...gameState.players];
+    const draggedIndex = players.findIndex((player) => player.id === draggedPlayerId);
+    const targetIndex = players.findIndex((player) => player.id === targetPlayerId);
+
+    if (draggedIndex < 0 || targetIndex < 0 || draggedIndex === targetIndex) {
+      return;
+    }
+
+    const [movedPlayer] = players.splice(draggedIndex, 1);
+    players.splice(targetIndex, 0, movedPlayer);
+
+    players.forEach((player, index) => {
+      if (player.seat !== index + 1) {
+        sendMessage({
+          type: 'set-player-seat',
+          payload: {
+            playerId: player.id,
+            seat: index + 1
+          }
+        });
+      }
+    });
+  };
+
   const saveSnapshot = async () => {
     if (!gameState) {
       return;
@@ -269,6 +300,23 @@ const App = () => {
     });
   };
 
+  const adjustPlayerMetricForPlayer = (playerId: string, field: 'life' | 'poison', delta: number) => {
+    const player = gameState?.players.find((entry) => entry.id === playerId);
+    if (!player) {
+      return;
+    }
+
+    const nextValue = Math.max(0, (player[field] ?? 0) + delta);
+    sendMessage({
+      type: 'update',
+      payload: {
+        playerId,
+        field,
+        value: nextValue
+      }
+    });
+  };
+
   const adjustCounter = (counterKey: string, delta: number) => {
     if (!selectedPlayer) {
       return;
@@ -284,6 +332,17 @@ const App = () => {
     });
   };
 
+  const adjustCounterForPlayer = (playerId: string, counterKey: string, delta: number) => {
+    sendMessage({
+      type: 'counter',
+      payload: {
+        playerId,
+        counterKey,
+        delta
+      }
+    });
+  };
+
   const adjustCommanderDamage = (opponentId: string, delta: number) => {
     if (!selectedPlayer) {
       return;
@@ -293,6 +352,17 @@ const App = () => {
       type: 'commander-damage',
       payload: {
         playerId: selectedPlayer.id,
+        opponentId,
+        delta
+      }
+    });
+  };
+
+  const adjustCommanderDamageForPlayer = (playerId: string, opponentId: string, delta: number) => {
+    sendMessage({
+      type: 'commander-damage',
+      payload: {
+        playerId,
         opponentId,
         delta
       }
@@ -424,6 +494,127 @@ const App = () => {
     } catch {
       setStatus('Saved session is invalid');
     }
+  };
+
+  const setPlayerTileView = (playerId: string, nextView: 'front' | 'poison' | 'commander') => {
+    setTileViews((current) => ({
+      ...current,
+      [playerId]: nextView
+    }));
+  };
+
+  const renderPlayerTile = (player: Player) => {
+    const currentView = tileViews[player.id] ?? 'front';
+    const opponents = gameState?.players.filter((candidate) => candidate.id !== player.id) ?? [];
+    const totalCommanderDamage = Object.values(player.commanderDamage).reduce((sum, value) => sum + value, 0);
+
+    if (currentView === 'poison') {
+      return (
+        <div key={player.id} className="mb-4 rounded-[2rem] border border-orange-400/80 bg-slate-900 p-4 shadow-[0_0_0_2px_rgba(251,146,60,0.35)]">
+          <div className="mb-3 flex items-center justify-between">
+            <button type="button" onClick={() => setPlayerTileView(player.id, 'front')} className="rounded-full border border-slate-600 bg-slate-800 px-2 py-1 text-[10px] uppercase tracking-[0.2em] text-slate-200">Back</button>
+            <span className="text-[10px] uppercase tracking-[0.22em] text-slate-300">Poison & counters</span>
+          </div>
+          <p className="text-4xl font-black text-emerald-300">{player.poison}</p>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            {['energy', 'experience', 'storm', 'custom'].map((counterKey) => (
+              <div key={`${player.id}-${counterKey}`} className="rounded-2xl border border-slate-700 bg-slate-800 p-2">
+                <div className="mb-2 flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-slate-400">
+                  <span>{counterKey}</span>
+                  <span>{player.counters[counterKey] ?? 0}</span>
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => adjustCounterForPlayer(player.id, counterKey, -1)} className="flex-1 rounded-xl bg-slate-700 px-2 py-2 text-sm font-bold text-white">-</button>
+                  <button type="button" onClick={() => adjustCounterForPlayer(player.id, counterKey, 1)} className="flex-1 rounded-xl bg-slate-700 px-2 py-2 text-sm font-bold text-white">+</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (currentView === 'commander') {
+      return (
+        <div key={player.id} className="mb-4 rounded-[2rem] border border-orange-400/80 bg-slate-900 p-4 shadow-[0_0_0_2px_rgba(251,146,60,0.35)]">
+          <div className="mb-3 flex items-center justify-between">
+            <button type="button" onClick={() => setPlayerTileView(player.id, 'front')} className="rounded-full border border-slate-600 bg-slate-800 px-2 py-1 text-[10px] uppercase tracking-[0.2em] text-slate-200">Back</button>
+            <span className="text-[10px] uppercase tracking-[0.22em] text-rose-200">Commander damage</span>
+          </div>
+          <div className="mb-3 text-3xl font-black text-rose-200">Total {totalCommanderDamage}</div>
+          <div className="space-y-2">
+            {opponents.length === 0 ? (
+              <p className="text-sm text-slate-400">No opponents available.</p>
+            ) : (
+              opponents.map((opponent) => (
+                <div key={`${player.id}-${opponent.id}`} className="rounded-2xl border border-slate-700 bg-slate-800 p-3">
+                  <div className="mb-2 flex items-center justify-between text-sm text-slate-200">
+                    <span>{opponent.name}</span>
+                    <span className="font-bold text-rose-200">{player.commanderDamage[opponent.id] ?? 0}</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => adjustCommanderDamageForPlayer(player.id, opponent.id, -1)} className="flex-1 rounded-xl border border-slate-600 bg-slate-700 px-2 py-2 text-sm font-semibold text-white">-1</button>
+                    <button type="button" onClick={() => adjustCommanderDamageForPlayer(player.id, opponent.id, 1)} className="flex-1 rounded-xl border border-rose-500/50 bg-rose-500/15 px-2 py-2 text-sm font-semibold text-rose-100">+1</button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div
+        key={player.id}
+        draggable
+        onDragStart={(event) => {
+          event.dataTransfer.effectAllowed = 'move';
+          setDraggingPlayerId(player.id);
+        }}
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={() => {
+          if (draggingPlayerId && draggingPlayerId !== player.id) {
+            reorderPlayers(draggingPlayerId, player.id);
+          }
+          setDraggingPlayerId(null);
+        }}
+        className="mb-4 rounded-[2rem] border border-orange-400/80 bg-[linear-gradient(135deg,rgba(45,40,35,0.92),rgba(71,65,56,0.96),rgba(41,52,56,0.94))] p-4 shadow-[0_0_0_2px_rgba(251,146,60,0.35)]"
+      >
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              draggable
+              onDragStart={(event) => {
+                event.dataTransfer.effectAllowed = 'move';
+                setDraggingPlayerId(player.id);
+              }}
+              onDragEnd={() => setDraggingPlayerId(null)}
+              className="rounded-full border border-slate-200/70 bg-white/10 px-2 py-1 text-xs font-bold text-slate-100"
+            >
+              ⋮⋮
+            </button>
+            <div>
+              <div className="text-[10px] uppercase tracking-[0.22em] text-orange-100/80">Player {player.seat}</div>
+              <div className="mt-1 text-2xl font-black text-white">{player.name}</div>
+            </div>
+          </div>
+          <button type="button" onClick={() => setPlayerTileView(player.id, 'poison')} className="rounded-full border border-white/80 bg-white/10 px-3 py-2 text-lg font-black text-emerald-200">{player.poison}</button>
+        </div>
+
+        <div className="relative flex flex-col items-center justify-center py-6">
+          <button type="button" onClick={() => adjustPlayerMetricForPlayer(player.id, 'life', 1)} className="absolute inset-x-0 top-0 h-1/2 bg-transparent" aria-label={`Increase life for ${player.name}`} />
+          <button type="button" onClick={() => adjustPlayerMetricForPlayer(player.id, 'life', -1)} className="absolute inset-x-0 bottom-0 h-1/2 bg-transparent" aria-label={`Decrease life for ${player.name}`} />
+          <div className="text-[6rem] font-black leading-none tracking-[-0.08em] text-slate-100">{player.life}</div>
+        </div>
+
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <button type="button" onClick={() => setPlayerTileView(player.id, 'commander')} className="rounded-full border border-rose-300/60 bg-rose-500/10 px-3 py-2 text-[10px] uppercase tracking-[0.2em] text-rose-100">{totalCommanderDamage} dmg</button>
+          <button type="button" onClick={() => resetPlayerState(player.id)} className="rounded-full border border-slate-300/60 bg-white/10 px-3 py-2 text-[10px] uppercase tracking-[0.2em] text-slate-100">Reset</button>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -587,13 +778,13 @@ const App = () => {
           )}
         </div>
 
-        {gameState && selectedPlayer ? (
+        {gameState ? (
           <>
             <div className="mb-4 rounded-2xl border border-slate-700 bg-slate-900 p-4">
               <label className="mb-2 block text-xs uppercase tracking-[0.20em] text-slate-400">Player</label>
               <select
                 className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-3 text-white"
-                value={selectedPlayer.id}
+                value={selectedPlayer?.id ?? gameState.players[0]?.id ?? ''}
                 onChange={(event) => setSelectedPlayerId(event.target.value)}
               >
                 {gameState.players.map((player: Player) => (
@@ -602,20 +793,19 @@ const App = () => {
                   </option>
                 ))}
               </select>
-              <div className="mt-3 flex gap-2">
-                <input
-                  className="flex-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white"
-                  defaultValue={selectedPlayer.name}
-                  onBlur={(event) => renameSelectedPlayer(event.target.value)}
-                />
-                <Button variant="secondary" onClick={() => resetPlayerState(selectedPlayer.id)}>Reset</Button>
-              </div>
-              <div className="mt-2 flex gap-2">
-                <Button className="flex-1" variant="secondary" onClick={() => sendMessage({ type: 'set-player-seat', payload: { playerId: selectedPlayer.id, seat: Math.max(1, (selectedPlayer.seat ?? 1) - 1) } })}>Seat -</Button>
-                <Button className="flex-1" onClick={() => sendMessage({ type: 'set-player-seat', payload: { playerId: selectedPlayer.id, seat: (selectedPlayer.seat ?? 1) + 1 } })}>Seat +</Button>
-                <Button variant="secondary" onClick={() => removePlayer(selectedPlayer.id)}>Remove</Button>
-              </div>
+              {selectedPlayer && (
+                <div className="mt-3 flex gap-2">
+                  <input
+                    className="flex-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white"
+                    defaultValue={selectedPlayer.name}
+                    onBlur={(event) => renameSelectedPlayer(event.target.value)}
+                  />
+                  <Button variant="secondary" onClick={() => resetPlayerState(selectedPlayer.id)}>Reset</Button>
+                </div>
+              )}
             </div>
+
+            {gameState.players.map((player) => renderPlayerTile(player))}
 
             <div className="mb-4 rounded-2xl border border-slate-700 bg-slate-900 p-4">
               <div className="mb-2 flex items-center justify-between text-slate-300">
@@ -693,61 +883,6 @@ const App = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl border border-slate-700 bg-slate-900 p-4">
-                <p className="text-xs uppercase tracking-[0.20em] text-slate-400">Life</p>
-                <p className="mt-3 text-5xl font-black text-cyan-300">{selectedPlayer.life}</p>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <Button className="w-full" variant="secondary" onClick={() => adjustPlayerMetric('life', -1)}>-1</Button>
-                  <Button className="w-full" onClick={() => adjustPlayerMetric('life', 1)}>+1</Button>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-slate-700 bg-slate-900 p-4">
-                <p className="text-xs uppercase tracking-[0.20em] text-slate-400">Poison</p>
-                <p className="mt-3 text-5xl font-black text-emerald-300">{selectedPlayer.poison}</p>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <Button className="w-full" variant="secondary" onClick={() => adjustPlayerMetric('poison', -1)}>-1</Button>
-                  <Button className="w-full" onClick={() => adjustPlayerMetric('poison', 1)}>+1</Button>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 rounded-2xl border border-slate-700 bg-slate-900 p-4">
-              <p className="mb-3 text-xs uppercase tracking-[0.20em] text-slate-400">Commander damage</p>
-              <div className="space-y-2">
-                {gameState.players.filter((player) => player.id !== selectedPlayer.id).map((opponent) => (
-                  <div key={opponent.id} className="rounded-xl border border-slate-700 bg-slate-800 p-2">
-                    <div className="mb-2 flex items-center justify-between text-sm text-slate-200">
-                      <span>{opponent.name}</span>
-                      <span className="font-bold text-cyan-200">{selectedPlayer.commanderDamage[opponent.id] ?? 0}</span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <Button className="w-full" variant="secondary" onClick={() => adjustCommanderDamage(opponent.id, -1)}>-1</Button>
-                      <Button className="w-full" onClick={() => adjustCommanderDamage(opponent.id, 1)}>+1</Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-4 rounded-2xl border border-slate-700 bg-slate-900 p-4">
-              <p className="mb-3 text-xs uppercase tracking-[0.20em] text-slate-400">Counters</p>
-              <div className="grid grid-cols-2 gap-2">
-                {counterKeys.map((counterKey) => (
-                  <div key={counterKey} className="rounded-xl border border-slate-700 bg-slate-800 p-2">
-                    <div className="mb-2 flex items-center justify-between text-xs uppercase tracking-[0.15em] text-slate-300">
-                      <span>{counterKey}</span>
-                      <span>{selectedPlayer.counters[counterKey] ?? 0}</span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <Button className="w-full" variant="secondary" onClick={() => adjustCounter(counterKey, -1)}>-</Button>
-                      <Button className="w-full" onClick={() => adjustCounter(counterKey, 1)}>+</Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
           </>
         ) : (
           <div className="rounded-2xl border border-slate-700 bg-slate-900 p-12 text-center text-slate-300">
