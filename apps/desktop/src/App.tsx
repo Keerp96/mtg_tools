@@ -90,6 +90,7 @@ const App = () => {
   const [cardStatus, setCardStatus] = useState('');
   const [history, setHistory] = useState<MatchSnapshot[]>([]);
   const [projectorMode, setProjectorMode] = useState(false);
+  const [activeTab, setActiveTab] = useState<'main' | 'join' | 'session'>('main');
   const [status, setStatus] = useState('Connecting...');
   const socketRef = useRef<WebSocket | null>(null);
   const retryTimerRef = useRef<number | null>(null);
@@ -543,12 +544,24 @@ const App = () => {
 
   return (
     <div className="min-h-screen bg-slate-950 px-6 py-5 text-white">
-      <header className="mb-6 flex items-center justify-between gap-4 border-b border-slate-700 pb-4">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-700 pb-4">
         <div>
           <p className="text-sm uppercase tracking-[0.25em] text-cyan-300">Host display</p>
           <h1 className="mt-2 text-4xl font-black">MTG Tracker</h1>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <div className="flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900 p-1">
+            {(['main', 'join', 'session'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setActiveTab(tab)}
+                className={`rounded-full px-3 py-2 text-xs font-semibold uppercase tracking-[0.2em] transition ${activeTab === tab ? 'bg-cyan-500/20 text-cyan-100' : 'text-slate-300 hover:text-white'}`}
+              >
+                {tab === 'main' ? 'Main' : tab === 'join' ? 'Join' : 'Session'}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             onClick={() => void toggleProjectorMode()}
@@ -556,77 +569,113 @@ const App = () => {
           >
             {projectorMode ? 'Exit TV mode' : 'TV mode'}
           </button>
+          {gameState && (
+            <>
+              <label className="flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200">
+                <span>Phase</span>
+                <select
+                  value={gameState.phase}
+                  className="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-white"
+                  onChange={(event) => setPhaseValue(event.target.value as 'Main' | 'Combat' | 'End' | 'Untap')}
+                >
+                  <option value="Main">Main</option>
+                  <option value="Combat">Combat</option>
+                  <option value="End">End</option>
+                  <option value="Untap">Untap</option>
+                </select>
+              </label>
+              <div className="flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900 px-2 py-1.5">
+                <span className="text-sm text-slate-300">Turn</span>
+                <Button variant="secondary" onClick={() => setTurn(-1)}>-</Button>
+                <span className="min-w-[32px] text-center text-lg font-bold">{gameState.turn}</span>
+                <Button onClick={() => setTurn(1)}>+</Button>
+              </div>
+              <div className="flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900 px-2 py-1.5">
+                <span className="text-sm text-slate-300">Round</span>
+                <Button variant="secondary" onClick={() => setRoundValue(-1)}>-</Button>
+                <span className="min-w-[32px] text-center text-lg font-bold">{gameState.round}</span>
+                <Button onClick={() => setRoundValue(1)}>+</Button>
+              </div>
+            </>
+          )}
           <div className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm text-emerald-200">
             {status}
           </div>
         </div>
       </header>
 
-      <div className="mb-6 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-        <div className="rounded-2xl border border-slate-700 bg-slate-900 p-4">
-          <p className="text-xs uppercase tracking-[0.22em] text-cyan-300">Mobile join</p>
-          <div className="mt-3 flex items-center gap-3">
-            <input
-              value={joinUrl}
-              readOnly
-              className="flex-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white"
-            />
-            <Button variant="secondary" onClick={() => void (async () => {
-              const candidates = buildDiscoveryCandidates();
-              for (const candidate of candidates) {
-                const discovered = await probeSocketHost(candidate);
-                if (discovered) {
-                  setJoinUrl(discovered);
-                  break;
+      {activeTab === 'join' && (
+        <div className="mb-6 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+          <div className="rounded-2xl border border-slate-700 bg-slate-900 p-4">
+            <p className="text-xs uppercase tracking-[0.22em] text-cyan-300">Mobile join</p>
+            <div className="mt-3 flex items-center gap-3">
+              <input
+                value={joinUrl}
+                readOnly
+                className="flex-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white"
+              />
+              <Button variant="secondary" onClick={() => void (async () => {
+                const candidates = buildDiscoveryCandidates();
+                for (const candidate of candidates) {
+                  const discovered = await probeSocketHost(candidate);
+                  if (discovered) {
+                    setJoinUrl(discovered);
+                    break;
+                  }
                 }
-              }
-            })()}>Refresh</Button>
+              })()}>Refresh</Button>
+            </div>
+            <p className="mt-3 text-sm text-slate-300">
+              Scan this QR code on a device on the same local network, then open the mobile app or browser and connect to the host.
+            </p>
           </div>
-          <p className="mt-3 text-sm text-slate-300">
-            Scan this QR code on a device on the same local network, then open the mobile app or browser and connect to the host.
-          </p>
-        </div>
 
-        <div className="flex items-center justify-center rounded-2xl border border-slate-700 bg-slate-900 p-4">
-          {qrCodeUrl ? (
-            <img src={qrCodeUrl} alt="QR code for joining the mobile app" className="h-48 w-48 rounded-xl bg-white p-2" />
-          ) : (
-            <div className="flex h-48 w-48 items-center justify-center rounded-xl border border-dashed border-slate-600 text-sm text-slate-400">
-              QR unavailable
+          <div className="flex items-center justify-center rounded-2xl border border-slate-700 bg-slate-900 p-4">
+            {qrCodeUrl ? (
+              <img src={qrCodeUrl} alt="QR code for joining the mobile app" className="h-48 w-48 rounded-xl bg-white p-2" />
+            ) : (
+              <div className="flex h-48 w-48 items-center justify-center rounded-xl border border-dashed border-slate-600 text-sm text-slate-400">
+                QR unavailable
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'session' && (
+        <div className="mb-6 rounded-2xl border border-slate-700 bg-slate-900 p-4">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p className="text-xs uppercase tracking-[0.22em] text-cyan-300">Session vault</p>
+            <span className="text-[10px] text-slate-400">{history.length} saved snapshots</span>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="secondary" onClick={() => void saveSnapshot()}>Save snapshot</Button>
+            <Button variant="secondary" onClick={saveSession}>Save session</Button>
+            <Button variant="secondary" onClick={loadSession}>Load session</Button>
+          </div>
+          {history.length > 0 && (
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+              {history.slice(0, 5).map((snapshot) => (
+                <button
+                  key={snapshot.id}
+                  type="button"
+                  className="rounded-xl border border-slate-600 bg-slate-800 px-3 py-2 text-left text-xs text-slate-200 hover:border-cyan-400"
+                  onClick={() => void restoreSnapshot(snapshot.id)}
+                >
+                  {new Date(snapshot.savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                </button>
+              ))}
             </div>
           )}
         </div>
-      </div>
+      )}
 
-      <div className="mb-6 rounded-2xl border border-slate-700 bg-slate-900 p-4">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <p className="text-xs uppercase tracking-[0.22em] text-cyan-300">Session vault</p>
-          <span className="text-[10px] text-slate-400">{history.length} saved snapshots</span>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Button variant="secondary" onClick={() => void saveSnapshot()}>Save snapshot</Button>
-          <Button variant="secondary" onClick={saveSession}>Save session</Button>
-          <Button variant="secondary" onClick={loadSession}>Load session</Button>
-        </div>
-        {history.length > 0 && (
-          <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
-            {history.slice(0, 5).map((snapshot) => (
-              <button
-                key={snapshot.id}
-                type="button"
-                className="rounded-xl border border-slate-600 bg-slate-800 px-3 py-2 text-left text-xs text-slate-200 hover:border-cyan-400"
-                onClick={() => void restoreSnapshot(snapshot.id)}
-              >
-                {new Date(snapshot.savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-              </button>
-            ))}
+      {activeTab === 'session' && gameState && (
+        <div className="mb-6 rounded-2xl border border-slate-700 bg-slate-900 p-4">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p className="text-xs uppercase tracking-[0.22em] text-cyan-300">Match management</p>
           </div>
-        )}
-      </div>
-
-      {gameState ? (
-        <>
-          <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-700 bg-slate-900 p-4">
+          <div className="flex flex-wrap items-center gap-3">
             <input
               className="flex-1 min-w-[180px] rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-lg text-white"
               value={matchNameInput}
@@ -644,39 +693,19 @@ const App = () => {
                 onChange={(event) => setDefaultLifeValue(Number(event.target.value) || 1)}
               />
             </label>
-            <label className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-slate-200">
-              <span>Phase</span>
-              <select
-                value={gameState.phase}
-                className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-white"
-                onChange={(event) => setPhaseValue(event.target.value as 'Main' | 'Combat' | 'End' | 'Untap')}
-              >
-                <option value="Main">Main</option>
-                <option value="Combat">Combat</option>
-                <option value="End">End</option>
-                <option value="Untap">Untap</option>
-              </select>
-            </label>
-            <div className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-2 py-1">
-              <span className="text-sm text-slate-300">Turn</span>
-              <Button variant="secondary" onClick={() => setTurn(-1)}>-</Button>
-              <span className="min-w-[40px] text-center text-lg font-bold">{gameState.turn}</span>
-              <Button onClick={() => setTurn(1)}>+</Button>
-            </div>
-            <div className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-2 py-1">
-              <span className="text-sm text-slate-300">Round</span>
-              <Button variant="secondary" onClick={() => setRoundValue(-1)}>-</Button>
-              <span className="min-w-[40px] text-center text-lg font-bold">{gameState.round}</span>
-              <Button onClick={() => setRoundValue(1)}>+</Button>
-            </div>
             <Button onClick={addPlayer}>Add player</Button>
             <Button variant="secondary" onClick={saveSession}>Save</Button>
             <Button variant="secondary" onClick={loadSession}>Load</Button>
             <Button variant="secondary" onClick={resetMatch}>Reset match</Button>
           </div>
+        </div>
+      )}
 
-          <div className="mb-6 rounded-2xl border border-slate-700 bg-slate-900 p-4">
-            <div className="mb-3 flex items-center justify-between gap-3">
+      {activeTab === 'main' && (
+        gameState ? (
+          <>
+            <div className="mb-6 rounded-2xl border border-slate-700 bg-slate-900 p-4">
+              <div className="mb-3 flex items-center justify-between gap-3">
               <p className="text-xs uppercase tracking-[0.22em] text-cyan-300">Card search</p>
               <span className="text-xs text-slate-400">{cardStatus || 'Ready'}</span>
             </div>
@@ -950,11 +979,12 @@ const App = () => {
               );
             })}
           </div>
-        </>
-      ) : (
-        <div className="rounded-3xl border border-slate-700 bg-slate-900 p-12 text-center text-xl text-slate-300">
-          Waiting for tray data...
-        </div>
+         </>
+       ) : (
+         <div className="rounded-3xl border border-slate-700 bg-slate-900 p-12 text-center text-xl text-slate-300">
+           Waiting for tray data...
+         </div>
+       )
       )}
     </div>
   );
