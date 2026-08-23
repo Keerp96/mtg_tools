@@ -1,0 +1,38 @@
+name: Feature request
+description: Suggest an improvement or new capability for the MTG tracker.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share the use case, expected behavior, and any constraints that matter for implementation.
+  - type: input
+    id: feature
+    attributes:
+      label: Feature summary
+      placeholder: Example: Add turn tracking for multiplayer games
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: What workflow or gap is this feature addressing?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe the intended behavior or flow.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: What should be true when the feature is complete?
+      placeholder: |
+        - Normal host/mobile flow works
+        - Shared state stays in sync
+        - UI remains readable on mobile and desktop

@@ -1,0 +1,51 @@
+name: Bug report
+description: Report a reproducible problem with the MTG tracker.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug report. Please include as much detail as possible so the issue can be reproduced and fixed quickly.
+  - type: input
+    id: summary
+    attributes:
+      label: Summary
+      description: A short description of the bug.
+      placeholder: Example: Life total sync fails after reconnect
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Tell us how to reproduce the problem.
+      placeholder: |
+        1. Start the server
+        2. Open desktop host
+        3. Join from mobile client
+        4. Disconnect wifi and reconnect
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include OS, browser, device type, and relevant local-network details.
+      placeholder: |
+        - OS:
+        - Browser:
+        - Device:
+        - Network:
+        - App/branch:

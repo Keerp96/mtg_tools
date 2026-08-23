@@ -1,5 +1,7 @@
 # MTG Tracker
 
+[![AI Ready](https://img.shields.io/badge/AI--Ready-yes-brightgreen?style=flat)](https://github.com/johnpapa/ai-ready)
+
 This repository contains a lightweight monorepo scaffold for a Mythic Tools–style local-network MTG life tracker. It includes:
 
 - a desktop host React app that can act as the authoritative display
@@ -28,6 +30,14 @@ This repo is intentionally structured to be easy for coding agents and Copilot-p
 - Agent-facing repo guidance lives in [AGENTS.md](AGENTS.md)
 - Keep state and protocol logic centralized in [packages/shared](packages/shared) instead of duplicating logic in app code
 - Prefer the smallest validation command that checks the changed behavior
+
+## Contributing
+
+1. Fork the repo and create a feature branch.
+2. Install dependencies with `npm install`.
+3. Run the server and client apps with the commands below before validating your change.
+4. Use the smallest build check that covers the package or integration you changed.
+5. Open a pull request with a short summary, the files changed, and how you validated it.
 
 ## Native desktop host (Tauri)
 
