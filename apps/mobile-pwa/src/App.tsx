@@ -579,8 +579,18 @@ const App = () => {
           }
           setDraggingPlayerId(null);
         }}
-        className="mb-4 rounded-[2rem] border border-orange-400/80 bg-[linear-gradient(135deg,rgba(45,40,35,0.92),rgba(71,65,56,0.96),rgba(41,52,56,0.94))] p-4 shadow-[0_0_0_2px_rgba(251,146,60,0.35)]"
+        className="relative mb-4 rounded-[2rem] border border-orange-400/80 bg-[linear-gradient(135deg,rgba(45,40,35,0.92),rgba(71,65,56,0.96),rgba(41,52,56,0.94))] p-4 shadow-[0_0_0_2px_rgba(251,146,60,0.35)]"
       >
+        <button
+          type="button"
+          onClick={(event) => {
+            const bounds = event.currentTarget.getBoundingClientRect();
+            const isUpperHalf = event.clientY < bounds.top + bounds.height / 2;
+            adjustPlayerMetricForPlayer(player.id, 'life', isUpperHalf ? 1 : -1);
+          }}
+          className="absolute inset-0 z-10 rounded-[2rem] bg-transparent"
+          aria-label={`Adjust life for ${player.name}`}
+        />
         <div className="mb-3 flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <button
@@ -591,7 +601,7 @@ const App = () => {
                 setDraggingPlayerId(player.id);
               }}
               onDragEnd={() => setDraggingPlayerId(null)}
-              className="rounded-full border border-slate-200/70 bg-white/10 px-2 py-1 text-xs font-bold text-slate-100"
+              className="relative z-20 rounded-full border border-slate-200/70 bg-white/10 px-2 py-1 text-xs font-bold text-slate-100"
             >
               ⋮⋮
             </button>
@@ -600,18 +610,16 @@ const App = () => {
               <div className="mt-1 text-2xl font-black text-white">{player.name}</div>
             </div>
           </div>
-          <button type="button" onClick={() => setPlayerTileView(player.id, 'poison')} className="rounded-full border border-white/80 bg-white/10 px-3 py-2 text-lg font-black text-emerald-200">{player.poison}</button>
+          <button type="button" onClick={() => setPlayerTileView(player.id, 'poison')} className="relative z-20 rounded-full border border-white/80 bg-white/10 px-3 py-2 text-lg font-black text-emerald-200">{player.poison}</button>
         </div>
 
-        <div className="relative flex flex-col items-center justify-center py-6">
-          <button type="button" onClick={() => adjustPlayerMetricForPlayer(player.id, 'life', 1)} className="absolute inset-x-0 top-0 h-1/2 bg-transparent" aria-label={`Increase life for ${player.name}`} />
-          <button type="button" onClick={() => adjustPlayerMetricForPlayer(player.id, 'life', -1)} className="absolute inset-x-0 bottom-0 h-1/2 bg-transparent" aria-label={`Decrease life for ${player.name}`} />
-          <div className="text-[6rem] font-black leading-none tracking-[-0.08em] text-slate-100">{player.life}</div>
+        <div className="relative z-0 flex flex-col items-center justify-center py-6">
+          <div className="relative z-0 text-[6rem] font-black leading-none tracking-[-0.08em] text-slate-100">{player.life}</div>
         </div>
 
         <div className="mt-2 flex items-center justify-between gap-3">
-          <button type="button" onClick={() => setPlayerTileView(player.id, 'commander')} className="rounded-full border border-rose-300/60 bg-rose-500/10 px-3 py-2 text-[10px] uppercase tracking-[0.2em] text-rose-100">{totalCommanderDamage} dmg</button>
-          <button type="button" onClick={() => resetPlayerState(player.id)} className="rounded-full border border-slate-300/60 bg-white/10 px-3 py-2 text-[10px] uppercase tracking-[0.2em] text-slate-100">Reset</button>
+          <button type="button" onClick={() => setPlayerTileView(player.id, 'commander')} className="relative z-20 rounded-full border border-rose-300/60 bg-rose-500/10 px-3 py-2 text-[10px] uppercase tracking-[0.2em] text-rose-100">{totalCommanderDamage} dmg</button>
+          <button type="button" onClick={() => resetPlayerState(player.id)} className="relative z-20 rounded-full border border-slate-300/60 bg-white/10 px-3 py-2 text-[10px] uppercase tracking-[0.2em] text-slate-100">Reset</button>
         </div>
       </div>
     );

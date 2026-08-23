@@ -94,7 +94,6 @@ const App = () => {
   const [activeTab, setActiveTab] = useState<'main' | 'join' | 'session'>('main');
   const [status, setStatus] = useState('Connecting...');
   const [tileViews, setTileViews] = useState<Record<string, 'front' | 'poison' | 'commander'>>({});
-  const [draggingPlayerId, setDraggingPlayerId] = useState<string | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const retryTimerRef = useRef<number | null>(null);
 
@@ -468,10 +467,10 @@ const App = () => {
     const opponents = gameState?.players.filter((candidate) => candidate.id !== player.id) ?? [];
     const totalCommanderDamage = Object.values(player.commanderDamage).reduce((sum, value) => sum + value, 0);
 
+
     if (currentView === 'poison') {
       return (
         <section
-          key={player.id}
           className="relative flex h-full w-full min-h-[360px] min-w-0 flex-col self-stretch overflow-hidden rounded-[2rem] border border-orange-400/80 bg-slate-900/80 p-4 shadow-[0_0_0_2px_rgba(251,146,60,0.35)]"
         >
           <div className="mb-3 flex items-center justify-between">
@@ -534,7 +533,6 @@ const App = () => {
     if (currentView === 'commander') {
       return (
         <section
-          key={player.id}
           className="relative flex h-full w-full min-h-[360px] min-w-0 flex-col self-stretch overflow-hidden rounded-[2rem] border border-orange-400/80 bg-slate-900/80 p-4 shadow-[0_0_0_2px_rgba(251,146,60,0.35)]"
         >
           <div className="mb-3 flex items-center justify-between">
@@ -584,34 +582,22 @@ const App = () => {
 
     return (
       <section
-        key={player.id}
-        draggable
-        onDragStart={() => setDraggingPlayerId(player.id)}
-        onDragOver={(event) => event.preventDefault()}
-        onDrop={() => {
-          if (draggingPlayerId && draggingPlayerId !== player.id) {
-            reorderPlayers(draggingPlayerId, player.id);
-          }
-          setDraggingPlayerId(null);
-        }}
-        className="group relative flex h-full w-full min-h-[360px] min-w-0 flex-col self-stretch overflow-hidden rounded-[2rem] border border-orange-400/80 bg-[linear-gradient(135deg,rgba(45,40,35,0.92),rgba(71,65,56,0.96),rgba(41,52,56,0.94))] p-4 shadow-[0_0_0_2px_rgba(251,146,60,0.35)]"
+        className={`group relative flex h-full w-full min-h-[360px] min-w-0 flex-col self-stretch overflow-hidden rounded-[2rem] border border-orange-400/80 bg-[linear-gradient(135deg,rgba(45,40,35,0.92),rgba(71,65,56,0.96),rgba(41,52,56,0.94))] p-4 shadow-[0_0_0_2px_rgba(251,146,60,0.35)] transition-all duration-150`}
       >
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.12),transparent_40%)]" />
         <div className="relative flex h-full flex-col">
+          <button
+            type="button"
+            onClick={(event) => {
+              const bounds = event.currentTarget.getBoundingClientRect();
+              const isUpperHalf = event.clientY < bounds.top + bounds.height / 2;
+              adjustPlayerMetric(player.id, 'life', isUpperHalf ? 1 : -1);
+            }}
+            className="absolute inset-0 z-10 rounded-[2rem] bg-transparent"
+            aria-label={`Adjust life for ${player.name}`}
+          />
           <div className="mb-3 flex items-start justify-between gap-3">
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                draggable
-                onDragStart={(event) => {
-                  event.dataTransfer.effectAllowed = 'move';
-                  setDraggingPlayerId(player.id);
-                }}
-                onDragEnd={() => setDraggingPlayerId(null)}
-                className="rounded-full border border-slate-200/70 bg-white/10 px-2 py-1 text-xs font-bold text-slate-100"
-              >
-                ⋮⋮
-              </button>
               <div>
                 <div className="text-[10px] uppercase tracking-[0.24em] text-orange-100/80">Player {player.seat}</div>
                 <div className="mt-1 text-2xl font-black text-slate-50">{player.name}</div>
@@ -620,26 +606,14 @@ const App = () => {
             <button
               type="button"
               onClick={() => setPlayerTileView(player.id, 'poison')}
-              className="rounded-full border border-white/80 bg-white/10 px-3 py-2 text-lg font-black text-emerald-200 shadow-inner shadow-slate-950/40"
+              className="relative z-20 rounded-full border border-white/80 bg-white/10 px-3 py-2 text-lg font-black text-emerald-200 shadow-inner shadow-slate-950/40"
             >
               {player.poison}
             </button>
           </div>
 
-          <div className="relative flex flex-1 items-center justify-center">
-            <button
-              type="button"
-              onClick={() => adjustPlayerMetric(player.id, 'life', 1)}
-              className="absolute inset-x-0 top-0 h-1/2 rounded-t-[2rem] bg-transparent"
-              aria-label={`Increase life for ${player.name}`}
-            />
-            <button
-              type="button"
-              onClick={() => adjustPlayerMetric(player.id, 'life', -1)}
-              className="absolute inset-x-0 bottom-0 h-1/2 rounded-b-[2rem] bg-transparent"
-              aria-label={`Decrease life for ${player.name}`}
-            />
-            <div className="relative z-10 text-[7rem] font-black leading-none tracking-[-0.08em] text-slate-100">
+          <div className="relative z-0 flex flex-1 items-center justify-center">
+            <div className="relative z-0 text-[7rem] font-black leading-none tracking-[-0.08em] text-slate-100">
               {player.life}
             </div>
           </div>
@@ -648,14 +622,14 @@ const App = () => {
             <button
               type="button"
               onClick={() => setPlayerTileView(player.id, 'commander')}
-              className="rounded-full border border-rose-300/60 bg-rose-500/10 px-3 py-2 text-[10px] uppercase tracking-[0.2em] text-rose-100"
+              className="relative z-20 rounded-full border border-rose-300/60 bg-rose-500/10 px-3 py-2 text-[10px] uppercase tracking-[0.2em] text-rose-100"
             >
               {totalCommanderDamage} dmg
             </button>
             <button
               type="button"
               onClick={() => resetPlayerState(player.id)}
-              className="rounded-full border border-slate-300/60 bg-white/10 px-3 py-2 text-[10px] uppercase tracking-[0.2em] text-slate-100"
+              className="relative z-20 rounded-full border border-slate-300/60 bg-white/10 px-3 py-2 text-[10px] uppercase tracking-[0.2em] text-slate-100"
             >
               Reset
             </button>
@@ -1038,10 +1012,7 @@ const App = () => {
             )}
           </div>
 
-          <div
-            className="grid h-[calc(100vh-18rem)] min-h-[420px] w-full auto-rows-fr grid-cols-1 items-stretch gap-5"
-            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 18rem), 1fr))' }}
-          >
+          <div className="grid h-[calc(100vh-18rem)] min-h-[420px] w-full auto-rows-fr grid-cols-1 items-stretch gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 18rem), 1fr))' }}>
             {gameState.players.map((player) => renderPlayerTile(player))}
           </div>
          </>
