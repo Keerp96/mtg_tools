@@ -13,6 +13,7 @@
     "dev:desktop": "npm run dev --workspace apps/desktop",
     "dev:desktop-tauri": "npm run dev:tauri --workspace apps/desktop",
     "dev:mobile": "npm run dev --workspace apps/mobile-pwa",
+    "dev:all": "node ./scripts/dev-all.mjs",
     "build": "npm run build --workspaces --if-present"
   }
 }

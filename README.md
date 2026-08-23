@@ -13,12 +13,15 @@ This repository contains a lightweight monorepo scaffold for a Mythic Tools–st
 
 1. Install dependencies:
    npm install
-2. Start the WebSocket server:
-   npm run dev:server
-3. Start the desktop host app:
-   npm run dev:desktop
-4. Start the mobile client app:
-   npm run dev:mobile
+2. Launch the full local stack at once:
+   npm run dev:all
+
+This starts the WebSocket server, the desktop host app, and the mobile client app together.
+
+If you want to run them individually instead, use:
+- npm run dev:server
+- npm run dev:desktop
+- npm run dev:mobile
 
 Then open the host app and the mobile app in two browser tabs or separate devices on the same local network.
 
