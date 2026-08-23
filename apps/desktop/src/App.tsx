@@ -472,7 +472,7 @@ const App = () => {
       return (
         <section
           key={player.id}
-          className="relative flex h-full min-h-[360px] flex-col overflow-hidden rounded-[2rem] border border-orange-400/80 bg-slate-900/80 p-4 shadow-[0_0_0_2px_rgba(251,146,60,0.35)]"
+          className="relative flex h-full w-full min-h-[360px] min-w-0 flex-col self-stretch overflow-hidden rounded-[2rem] border border-orange-400/80 bg-slate-900/80 p-4 shadow-[0_0_0_2px_rgba(251,146,60,0.35)]"
         >
           <div className="mb-3 flex items-center justify-between">
             <button
@@ -535,7 +535,7 @@ const App = () => {
       return (
         <section
           key={player.id}
-          className="relative flex h-full min-h-[360px] flex-col overflow-hidden rounded-[2rem] border border-orange-400/80 bg-slate-900/80 p-4 shadow-[0_0_0_2px_rgba(251,146,60,0.35)]"
+          className="relative flex h-full w-full min-h-[360px] min-w-0 flex-col self-stretch overflow-hidden rounded-[2rem] border border-orange-400/80 bg-slate-900/80 p-4 shadow-[0_0_0_2px_rgba(251,146,60,0.35)]"
         >
           <div className="mb-3 flex items-center justify-between">
             <button
@@ -594,7 +594,7 @@ const App = () => {
           }
           setDraggingPlayerId(null);
         }}
-        className="group relative flex h-full min-h-[360px] flex-col overflow-hidden rounded-[2rem] border border-orange-400/80 bg-[linear-gradient(135deg,rgba(45,40,35,0.92),rgba(71,65,56,0.96),rgba(41,52,56,0.94))] p-4 shadow-[0_0_0_2px_rgba(251,146,60,0.35)]"
+        className="group relative flex h-full w-full min-h-[360px] min-w-0 flex-col self-stretch overflow-hidden rounded-[2rem] border border-orange-400/80 bg-[linear-gradient(135deg,rgba(45,40,35,0.92),rgba(71,65,56,0.96),rgba(41,52,56,0.94))] p-4 shadow-[0_0_0_2px_rgba(251,146,60,0.35)]"
       >
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.12),transparent_40%)]" />
         <div className="relative flex h-full flex-col">
@@ -724,11 +724,14 @@ const App = () => {
             </div>
           </div>
 
-          <div className="grid h-[calc(100vh-9rem)] gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          <div
+            className="grid h-[calc(100vh-9rem)] w-full auto-rows-fr grid-cols-1 items-stretch gap-4"
+            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 18rem), 1fr))' }}
+          >
             {gameState.players.map((player) => (
               <section
                 key={player.id}
-                className="group relative flex h-full min-h-[220px] flex-col overflow-hidden rounded-[2rem] border border-orange-400/80 bg-[linear-gradient(150deg,rgba(45,40,35,0.9),rgba(67,76,76,0.94),rgba(30,42,48,0.97))] p-4 shadow-[0_0_0_2px_rgba(251,146,60,0.35)]"
+                className="group relative flex h-full w-full min-h-[220px] min-w-0 flex-col self-stretch overflow-hidden rounded-[2rem] border border-orange-400/80 bg-[linear-gradient(150deg,rgba(45,40,35,0.9),rgba(67,76,76,0.94),rgba(30,42,48,0.97))] p-4 shadow-[0_0_0_2px_rgba(251,146,60,0.35)]"
               >
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.14),transparent_38%)]" />
                 <div className="relative flex h-full flex-col">
@@ -1035,7 +1038,10 @@ const App = () => {
             )}
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-4">
+          <div
+            className="grid h-[calc(100vh-18rem)] min-h-[420px] w-full auto-rows-fr grid-cols-1 items-stretch gap-5"
+            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 18rem), 1fr))' }}
+          >
             {gameState.players.map((player) => renderPlayerTile(player))}
           </div>
          </>

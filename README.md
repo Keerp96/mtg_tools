@@ -20,6 +20,15 @@ This repository contains a lightweight monorepo scaffold for a Mythic Tools–st
 
 Then open the host app and the mobile app in two browser tabs or separate devices on the same local network.
 
+## AI and agent guidance
+
+This repo is intentionally structured to be easy for coding agents and Copilot-powered editors to navigate.
+
+- Root instructions live in [.github/copilot-instructions.md](.github/copilot-instructions.md)
+- Agent-facing repo guidance lives in [AGENTS.md](AGENTS.md)
+- Keep state and protocol logic centralized in [packages/shared](packages/shared) instead of duplicating logic in app code
+- Prefer the smallest validation command that checks the changed behavior
+
 ## Native desktop host (Tauri)
 
 To run the desktop host in its packaged native shell:
